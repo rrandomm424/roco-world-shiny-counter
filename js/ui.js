@@ -21,17 +21,21 @@ function renderPokemonCard(pokemon, counter) {
         progressClasses += ' high';
     }
     
+    const imageUrl = getImageUrl(pokemon);
+    
     return `
         <div class="${cardClasses}" data-pokemon-id="${pokemon.id}">
             <div class="pokemon-header">
                 <div class="pokemon-image">
-                    <span class="pokemon-emoji">${pokemon.emoji}</span>
+                    ${imageUrl ? `<img src="${imageUrl}" alt="${pokemon.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="pokemon-image-img">` : ''}
+                    <span class="pokemon-emoji" style="${imageUrl ? 'display:none;' : ''}">${pokemon.emoji}</span>
                 </div>
                 <div class="pokemon-info">
                     <h3 class="pokemon-name">${pokemon.name}</h3>
                     <span class="pokemon-type ${getTypeClass(pokemon.type)}">${getTypeLabel(pokemon.type)}</span>
                 </div>
             </div>
+            
             <div class="progress-container">
                 <div class="progress-label">
                     <span class="progress-text">保底进度</span>
@@ -41,19 +45,47 @@ function renderPokemonCard(pokemon, counter) {
                     <div class="${progressClasses}" style="width: ${progressPercent}%"></div>
                 </div>
             </div>
+            
             <div class="pokemon-stats">
                 <div class="stat-item">
-                    <div class="stat-value">${counter.count}</div>
+                    <div class="stat-value count-display">${counter.count}</div>
                     <div class="stat-label">已破盾次数</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-value">${remaining}</div>
+                    <div class="stat-value remaining-display">${remaining}</div>
                     <div class="stat-label">距保底剩余</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-value">${progressPercent.toFixed(1)}%</div>
+                    <div class="stat-value progress-display">${progressPercent.toFixed(1)}%</div>
                     <div class="stat-label">完成进度</div>
                 </div>
+            </div>
+            
+            <div class="card-counter-section">
+                <div class="counter-buttons">
+                    <button class="counter-btn card-minus-btn" data-action="minus" title="减少1次">
+                        <span>−</span>
+                    </button>
+                    <button class="counter-btn card-plus-btn" data-action="plus" title="增加1次">
+                        <span>+</span>
+                    </button>
+                </div>
+                <div class="quick-buttons">
+                    <button class="quick-btn" data-count="5">+5</button>
+                    <button class="quick-btn" data-count="10">+10</button>
+                    <button class="quick-btn" data-count="20">+20</button>
+                </div>
+            </div>
+            
+            <div class="card-actions">
+                <button class="card-action-btn reset-btn" data-action="reset" title="重置计数">
+                    <span>🔄</span>
+                    <span>重置</span>
+                </button>
+                <button class="card-action-btn catch-btn" data-action="catch" title="获得异色">
+                    <span>✨</span>
+                    <span>获得</span>
+                </button>
             </div>
         </div>
     `;
@@ -110,11 +142,97 @@ function updatePokemonCard(pokemonId) {
         progressRemaining.textContent = remaining > 0 ? `剩余 ${remaining} 次` : '✨ 已达成保底';
     }
     
-    const statValues = card.querySelectorAll('.stat-value');
-    if (statValues.length >= 3) {
-        statValues[0].textContent = counter.count;
-        statValues[1].textContent = remaining;
-        statValues[2].textContent = `${progressPercent.toFixed(1)}%`;
+    const countDisplay = card.querySelector('.count-display');
+    if (countDisplay) {
+        countDisplay.textContent = counter.count;
+    }
+    
+    const remainingDisplay = card.querySelector('.remaining-display');
+    if (remainingDisplay) {
+        remainingDisplay.textContent = remaining;
+    }
+    
+    const progressDisplay = card.querySelector('.progress-display');
+    if (progressDisplay) {
+        progressDisplay.textContent = `${progressPercent.toFixed(1)}%`;
+    }
+}
+
+function handleCardAction(pokemonId, action, count = null) {
+    const pokemon = getPokemonById(pokemonId);
+    if (!pokemon) return;
+    
+    switch (action) {
+        case 'plus':
+            incrementCounter(pokemonId);
+            updatePokemonCard(pokemonId);
+            
+            const remaining = getRemainingCount(pokemonId);
+            if (remaining === 0) {
+                showToast(`🎉 ${pokemon.name} 已达成80次保底！异色即将出现！`, 'success');
+            } else if (remaining <= 10) {
+                showToast(`${pokemon.name} 距离保底仅剩 ${remaining} 次！`, 'warning');
+            }
+            break;
+            
+        case 'minus':
+            const currentCounter = getCounter(pokemonId);
+            if (currentCounter.count > 0) {
+                decrementCounter(pokemonId);
+                updatePokemonCard(pokemonId);
+            }
+            break;
+            
+        case 'quick':
+            if (count) {
+                incrementCounter(pokemonId, count);
+                updatePokemonCard(pokemonId);
+                
+                const rem = getRemainingCount(pokemonId);
+                if (rem === 0) {
+                    showToast(`🎉 ${pokemon.name} 已达成80次保底！异色即将出现！`, 'success');
+                } else if (rem <= 10) {
+                    showToast(`${pokemon.name} 距离保底仅剩 ${rem} 次！`, 'warning');
+                }
+            }
+            break;
+            
+        case 'reset':
+            const resetCounter = getCounter(pokemonId);
+            if (resetCounter.count === 0) {
+                showToast('计数已经为0了', 'info');
+                return;
+            }
+            
+            showConfirmModal(
+                '重置计数',
+                `确定要将 ${pokemon.name} 的计数重置为0吗？`,
+                () => {
+                    resetCounter(pokemonId);
+                    updatePokemonCard(pokemonId);
+                    showToast(`${pokemon.name} 计数已重置`, 'success');
+                }
+            );
+            break;
+            
+        case 'catch':
+            const catchCounter = getCounter(pokemonId);
+            if (catchCounter.count === 0) {
+                showToast('还没有破盾记录', 'warning');
+                return;
+            }
+            
+            showConfirmModal(
+                '🎉 恭喜获得异色！',
+                `确定要记录 ${pokemon.name} 的异色获得吗？\n\n本次共破盾 ${catchCounter.count} 次`,
+                () => {
+                    addToHistory(pokemonId, catchCounter.count);
+                    resetCounter(pokemonId);
+                    updatePokemonCard(pokemonId);
+                    showToast(`✨ 恭喜获得 ${pokemon.name} 的异色！`, 'success');
+                }
+            );
+            break;
     }
 }
 
@@ -129,7 +247,7 @@ function renderHistory() {
             <div class="history-empty">
                 <span class="empty-icon">📜</span>
                 <p>暂无获得记录</p>
-                <span class="empty-tip">当你获得异色精灵后，可以在此处记录</span>
+                <span class="empty-tip">当你获得异色精灵后，点击卡片上的「获得」按钮即可记录</span>
             </div>
         `;
         return;
@@ -178,64 +296,6 @@ function renderHistory() {
     });
 }
 
-function updateModal(pokemonId) {
-    const pokemon = getPokemonById(pokemonId);
-    if (!pokemon) return;
-    
-    const counter = getCounter(pokemonId);
-    const remaining = GUARANTEE_COUNT - counter.count;
-    const progressPercent = Math.min(100, (counter.count / GUARANTEE_COUNT) * 100);
-    const isNearGuarantee = remaining <= 10 && remaining > 0;
-    const isGuaranteed = remaining === 0;
-    
-    document.getElementById('modal-pokemon-name').textContent = pokemon.name;
-    document.getElementById('modal-pokemon-type').textContent = getTypeLabel(pokemon.type);
-    
-    const modalImage = document.getElementById('modal-pokemon-image');
-    modalImage.innerHTML = `<span class="pokemon-emoji">${pokemon.emoji}</span>`;
-    
-    document.getElementById('modal-current-count').textContent = counter.count;
-    document.getElementById('modal-remaining-count').textContent = remaining;
-    document.getElementById('modal-counter').textContent = counter.count;
-    document.getElementById('modal-progress-text').textContent = `${counter.count} / ${GUARANTEE_COUNT}`;
-    
-    const progressBar = document.getElementById('modal-progress-bar');
-    progressBar.classList.remove('high', 'critical');
-    if (isGuaranteed) {
-        progressBar.classList.add('critical');
-    } else if (isNearGuarantee || progressPercent >= 50) {
-        progressBar.classList.add('high');
-    }
-    progressBar.style.width = `${progressPercent}%`;
-    
-    const recentLogsSection = document.getElementById('recent-logs-section');
-    const recentLogsContainer = document.getElementById('recent-logs');
-    
-    if (counter.logs && counter.logs.length > 0) {
-        recentLogsSection.style.display = 'block';
-        recentLogsContainer.innerHTML = counter.logs.slice(0, 10).map(log => `
-            <div class="recent-log-item">
-                <span class="recent-log-count">+${log.delta} 次</span>
-                <span class="recent-log-time">${formatTimestamp(log.timestamp)}</span>
-            </div>
-        `).join('');
-    } else {
-        recentLogsSection.style.display = 'none';
-    }
-}
-
-function openModal(pokemonId) {
-    const modal = document.getElementById('pokemon-modal');
-    modal.classList.add('active');
-    modal.dataset.pokemonId = pokemonId;
-    updateModal(pokemonId);
-}
-
-function closeModal() {
-    const modal = document.getElementById('pokemon-modal');
-    modal.classList.remove('active');
-}
-
 let currentConfirmCallback = null;
 
 function showConfirmModal(title, message, callback) {
@@ -278,7 +338,7 @@ function showToast(message, type = 'info') {
         setTimeout(() => {
             toast.remove();
         }, 300);
-    }, 3000);
+    }, 3500);
 }
 
 function switchTab(tabId) {
@@ -304,106 +364,49 @@ function initTabs() {
     });
 }
 
-function initPokemonCards() {
+function initCardActions() {
     document.addEventListener('click', (e) => {
         const card = e.target.closest('.pokemon-card');
-        if (card && !card.classList.contains('coming-soon')) {
-            const pokemonId = card.dataset.pokemonId;
-            openModal(pokemonId);
-        }
-    });
-}
-
-function initModalActions() {
-    const modal = document.getElementById('pokemon-modal');
-    const pokemonId = () => modal.dataset.pokemonId;
-    
-    document.getElementById('modal-close').addEventListener('click', closeModal);
-    
-    document.querySelector('#pokemon-modal .modal-overlay').addEventListener('click', closeModal);
-    
-    document.getElementById('modal-minus').addEventListener('click', () => {
-        const id = pokemonId();
-        const counter = getCounter(id);
-        if (counter.count > 0) {
-            decrementCounter(id);
-            updateModal(id);
-            updatePokemonCard(id);
-        }
-    });
-    
-    document.getElementById('modal-plus').addEventListener('click', () => {
-        const id = pokemonId();
-        incrementCounter(id);
-        updateModal(id);
-        updatePokemonCard(id);
+        if (!card) return;
         
-        const remaining = getRemainingCount(id);
-        if (remaining === 0) {
-            showToast('🎉 已达成80次保底！异色即将出现！', 'success');
-        }
-    });
-    
-    document.querySelectorAll('.quick-count-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const id = pokemonId();
-            const count = parseInt(btn.dataset.count);
-            incrementCounter(id, count);
-            updateModal(id);
-            updatePokemonCard(id);
-            
-            const remaining = getRemainingCount(id);
-            if (remaining === 0) {
-                showToast('🎉 已达成80次保底！异色即将出现！', 'success');
-            } else if (remaining <= 10) {
-                showToast(`距离保底仅剩 ${remaining} 次！`, 'warning');
-            }
-        });
-    });
-    
-    document.getElementById('modal-reset').addEventListener('click', () => {
-        const id = pokemonId();
-        const counter = getCounter(id);
+        const pokemonId = card.dataset.pokemonId;
+        if (!pokemonId) return;
         
-        if (counter.count === 0) {
-            showToast('计数已经为0了', 'info');
+        const minusBtn = e.target.closest('.card-minus-btn');
+        if (minusBtn) {
+            e.stopPropagation();
+            handleCardAction(pokemonId, 'minus');
             return;
         }
         
-        showConfirmModal(
-            '重置计数',
-            `确定要将 ${getPokemonById(id).name} 的计数重置为0吗？`,
-            () => {
-                resetCounter(id);
-                updateModal(id);
-                updatePokemonCard(id);
-                showToast('计数已重置', 'success');
-            }
-        );
-    });
-    
-    document.getElementById('modal-catch').addEventListener('click', () => {
-        const id = pokemonId();
-        const pokemon = getPokemonById(id);
-        const counter = getCounter(id);
-        
-        if (counter.count === 0) {
-            showToast('还没有破盾记录', 'warning');
+        const plusBtn = e.target.closest('.card-plus-btn');
+        if (plusBtn) {
+            e.stopPropagation();
+            handleCardAction(pokemonId, 'plus');
             return;
         }
         
-        showConfirmModal(
-            '🎉 恭喜获得异色！',
-            `确定要记录 ${pokemon.name} 的异色获得吗？\n\n本次共破盾 ${counter.count} 次`,
-            () => {
-                addToHistory(id, counter.count);
-                resetCounter(id);
-                updateModal(id);
-                updatePokemonCard(id);
-                closeModal();
-                showToast(`✨ 恭喜获得 ${pokemon.name} 的异色！`, 'success');
-            }
-        );
+        const quickBtn = e.target.closest('.quick-btn');
+        if (quickBtn) {
+            e.stopPropagation();
+            const count = parseInt(quickBtn.dataset.count);
+            handleCardAction(pokemonId, 'quick', count);
+            return;
+        }
+        
+        const resetBtn = e.target.closest('.reset-btn');
+        if (resetBtn) {
+            e.stopPropagation();
+            handleCardAction(pokemonId, 'reset');
+            return;
+        }
+        
+        const catchBtn = e.target.closest('.catch-btn');
+        if (catchBtn) {
+            e.stopPropagation();
+            handleCardAction(pokemonId, 'catch');
+            return;
+        }
     });
 }
 
@@ -483,8 +486,7 @@ function renderAllGrids() {
 function initUI() {
     renderAllGrids();
     initTabs();
-    initPokemonCards();
-    initModalActions();
+    initCardActions();
     initConfirmModal();
     initExportImport();
 }
