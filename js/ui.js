@@ -198,8 +198,8 @@ function handleCardAction(pokemonId, action, count = null) {
             break;
             
         case 'reset':
-            const resetCounter = getCounter(pokemonId);
-            if (resetCounter.count === 0) {
+            const counterDataReset = getCounter(pokemonId);
+            if (counterDataReset.count === 0) {
                 showToast('计数已经为0了', 'info');
                 return;
             }
@@ -216,17 +216,17 @@ function handleCardAction(pokemonId, action, count = null) {
             break;
             
         case 'catch':
-            const catchCounter = getCounter(pokemonId);
-            if (catchCounter.count === 0) {
+            const counterDataCatch = getCounter(pokemonId);
+            if (counterDataCatch.count === 0) {
                 showToast('还没有破盾记录', 'warning');
                 return;
             }
             
             showConfirmModal(
                 '🎉 恭喜获得异色！',
-                `确定要记录 ${pokemon.name} 的异色获得吗？\n\n本次共破盾 ${catchCounter.count} 次`,
+                `确定要记录 ${pokemon.name} 的异色获得吗？\n\n本次共破盾 ${counterDataCatch.count} 次`,
                 () => {
-                    addToHistory(pokemonId, catchCounter.count);
+                    addToHistory(pokemonId, counterDataCatch.count);
                     resetCounter(pokemonId);
                     updatePokemonCard(pokemonId);
                     showToast(`✨ 恭喜获得 ${pokemon.name} 的异色！`, 'success');
