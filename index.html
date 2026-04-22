@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>洛克王国世界 - 异色计数追踪</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="sparkle"></div>
+        <div class="sparkle"></div>
+        <div class="sparkle"></div>
+        <div class="sparkle"></div>
+        <div class="sparkle"></div>
+    </div>
+
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">✨</span>
+                <h1 class="title">异色计数追踪</h1>
+            </div>
+            <div class="header-info">
+                <div class="info-item">
+                    <span class="info-label">S1赛季</span>
+                    <span class="info-value">18种异色精灵</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">保底机制</span>
+                    <span class="info-value">80次必出</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-tabs">
+            <button class="tab-btn active" data-tab="seasonal">赛季限定</button>
+            <button class="tab-btn" data-tab="regular">常驻异色</button>
+            <button class="tab-btn" data-tab="battlepass">战令异色</button>
+            <button class="tab-btn" data-tab="history">历史记录</button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="quick-actions">
+            <button class="action-btn" id="export-btn">
+                <span>📦</span> 导出数据
+            </button>
+            <button class="action-btn" id="import-btn">
+                <span>📥</span> 导入数据
+            </button>
+            <button class="action-btn danger" id="reset-all-btn">
+                <span>🔄</span> 重置全部
+            </button>
+            <label class="action-btn">
+                <span>📁</span> 导入文件
+                <input type="file" id="import-file" accept=".json" style="display: none;">
+            </label>
+        </div>
+
+        <div class="tab-content active" id="tab-seasonal">
+            <div class="section-header">
+                <h2>赛季限定异色精灵</h2>
+                <span class="section-desc">S1赛季奇遇限定，共8只，果实需第6周获取</span>
+            </div>
+            <div class="pokemon-grid" id="seasonal-grid">
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-regular">
+            <div class="section-header">
+                <h2>常驻异色精灵</h2>
+                <span class="section-desc">游戏内常驻异色，共8只</span>
+            </div>
+            <div class="pokemon-grid" id="regular-grid">
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-battlepass">
+            <div class="section-header">
+                <h2>战令异色精灵</h2>
+                <span class="section-desc">通过战令获取的特殊异色，共2只</span>
+            </div>
+            <div class="pokemon-grid" id="battlepass-grid">
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-history">
+            <div class="section-header">
+                <h2>获得历史</h2>
+                <span class="section-desc">记录每次获得异色的详细信息</span>
+            </div>
+            <div class="history-container" id="history-container">
+                <div class="history-empty">
+                    <span class="empty-icon">📜</span>
+                    <p>暂无获得记录</p>
+                    <span class="empty-tip">当你获得异色精灵后，可以在此处记录</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal" id="pokemon-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-pokemon-name">精灵名称</h3>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-pokemon-info">
+                    <div class="modal-pokemon-image" id="modal-pokemon-image">
+                        <span class="pokemon-emoji">🐾</span>
+                    </div>
+                    <div class="modal-pokemon-details">
+                        <div class="detail-item">
+                            <span class="detail-label">类型</span>
+                            <span class="detail-value" id="modal-pokemon-type">常驻异色</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">当前次数</span>
+                            <span class="detail-value" id="modal-current-count">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">剩余保底</span>
+                            <span class="detail-value highlight" id="modal-remaining-count">80</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-section">
+                    <div class="progress-label">
+                        <span>保底进度</span>
+                        <span id="modal-progress-text">0 / 80</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="modal-progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="counter-section">
+                    <button class="counter-btn minus" id="modal-minus">-1</button>
+                    <div class="counter-display">
+                        <span class="counter-number" id="modal-counter">0</span>
+                        <span class="counter-label">破盾次数</span>
+                    </div>
+                    <button class="counter-btn plus" id="modal-plus">+1</button>
+                </div>
+
+                <div class="quick-count-section">
+                    <span class="quick-count-label">快速增加</span>
+                    <div class="quick-count-buttons">
+                        <button class="quick-count-btn" data-count="5">+5</button>
+                        <button class="quick-count-btn" data-count="10">+10</button>
+                        <button class="quick-count-btn" data-count="20">+20</button>
+                        <button class="quick-count-btn" data-count="50">+50</button>
+                    </div>
+                </div>
+
+                <div class="action-section">
+                    <button class="action-btn secondary" id="modal-reset">
+                        <span>🔄</span> 重置计数
+                    </button>
+                    <button class="action-btn primary" id="modal-catch">
+                        <span>✨</span> 已获得异色
+                    </button>
+                </div>
+
+                <div class="recent-logs-section" id="recent-logs-section">
+                    <span class="recent-logs-label">最近破盾记录</span>
+                    <div class="recent-logs" id="recent-logs">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="confirm-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content small">
+            <div class="modal-body">
+                <div class="confirm-icon">⚠️</div>
+                <h3 class="confirm-title" id="confirm-title">确认操作</h3>
+                <p class="confirm-message" id="confirm-message">确定要执行此操作吗？</p>
+                <div class="confirm-buttons">
+                    <button class="action-btn secondary" id="confirm-cancel">取消</button>
+                    <button class="action-btn danger" id="confirm-ok">确认</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
